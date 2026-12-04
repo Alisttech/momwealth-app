@@ -27,6 +27,47 @@ jobs:
           cp web/.htaccess build/web/.htaccess
           cd build/web && zip -qr ../../momwealth-web.zip . && cd ../..
           ls -la momwealth-web.zip
+      - name: Smoke test in a phone-sized browser
+        run: |
+          pip install --quiet playwright==1.48.0 && python -m playwright install --with-deps chromium >/dev/null
+          (cd build/web && python -m http.server 8080 >/dev/null 2>&1 &)
+          sleep 2
+          mkdir -p web_check
+          python - <<'PY2'
+          import asyncio, json
+          from playwright.async_api import async_playwright
+          async def main():
+              async with async_playwright() as p:
+                  b = await p.chromium.launch()
+                  ctx = await b.new_context(viewport={"width": 412, "height": 892}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                      user_agent="Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36")
+                  page = await ctx.new_page()
+                  logs = []
+                  page.on("console", lambda m: logs.append(f"{m.type}: {m.text}"))
+                  page.on("pageerror", lambda e: logs.append(f"pageerror: {e}"))
+                  await page.goto("http://localhost:8080/")
+                  await page.screenshot(path="web_check/1-splash.png")
+                  try:
+                      await page.wait_for_function("document.getElementById('splash') === null", timeout=60000)
+                  except Exception as e:
+                      logs.append(f"first frame not reached: {e}")
+                  await page.wait_for_timeout(4000)
+                  await page.screenshot(path="web_check/2-app.png")
+                  sw = await page.evaluate("navigator.serviceWorker && navigator.serviceWorker.getRegistrations().then(r => r.length)")
+                  man = await page.evaluate("fetch('manifest.json').then(r => r.json()).then(j => j.name)")
+                  logs.append(f"service workers: {sw}; manifest: {man}")
+                  open("web_check/console.txt", "w").write("\n".join(logs))
+                  await b.close()
+          asyncio.run(main())
+          PY2
+          cat web_check/console.txt
+      - name: Save smoke-test results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web_check
+          git commit -m "Web app smoke test [skip ci]" || echo "No changes"
+          git pull --rebase -q && git push || echo "push skipped"
       - name: Publish to the "Web app" release
         env:
           GH_TOKEN: ${{ github.token }}
