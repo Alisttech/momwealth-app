@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -21,12 +22,18 @@ class PaymentFlow {
     final ref = '${res['reference']}';
     final url = Uri.parse('${res['checkoutUrl']}');
     if (!context.mounted) return;
+    if (kIsWeb) {
+      // Web app: go to Squad in the same tab; Squad brings the member back with ?pay_ref=.
+      await launchUrl(url, webOnlyWindowName: '_self');
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute(settings: RouteSettings(name: 'payment:$ref'), builder: (_) => PaymentResultScreen(reference: ref)));
     await launchUrl(url, mode: LaunchMode.inAppBrowserView);
   }
 
   /// Called when the app is opened from momwealth://payment?ref=...
   static Future<void> returned(String ref) async {
+    if (kIsWeb) return;
     try {
       await closeInAppWebView();
     } catch (_) {}

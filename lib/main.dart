@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -36,10 +37,19 @@ class RouteTracker extends NavigatorObserver {
 
 final routeTracker = RouteTracker();
 
+/// Web only: the payment reference Squad returned with, shown once the member is signed in.
+String? pendingWebPaymentRef;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  if (kIsWeb) {
+    // Squad sends web members back to https://app.momrehoboth.com/?pay_ref=... after paying.
+    final ref = Uri.base.queryParameters['pay_ref'] ?? '';
+    if (ref.isNotEmpty) pendingWebPaymentRef = ref;
+  } else {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
   final prefs = await SharedPreferences.getInstance();
   runApp(MomWealthApp(onboarded: prefs.getBool('onboarded') ?? false));
 }
@@ -52,14 +62,13 @@ class MomWealthApp extends StatefulWidget {
 }
 
 class _MomWealthAppState extends State<MomWealthApp> {
-  final _links = AppLinks();
   StreamSubscription<Uri>? _linkSub;
 
   @override
   void initState() {
     super.initState();
-    // momwealth://payment?ref=... comes back from the Squad checkout (see payment-complete.html).
-    _linkSub = _links.uriLinkStream.listen(_onLink);
+    // Phone apps: momwealth://payment?ref=... comes back from the Squad checkout (see payment-complete.html).
+    if (!kIsWeb) _linkSub = AppLinks().uriLinkStream.listen(_onLink);
   }
 
   void _onLink(Uri uri) {
@@ -128,6 +137,13 @@ class _AuthGateState extends State<AuthGate> {
       return const AuthScreen();
     }
     if (!s.ready) return const LoadingScreen();
+    final ref = pendingWebPaymentRef;
+    if (ref != null) {
+      pendingWebPaymentRef = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => navigatorKey.currentState?.push(
+            MaterialPageRoute(settings: RouteSettings(name: 'payment:$ref'), builder: (_) => PaymentResultScreen(reference: ref)),
+          ));
+    }
     return AppShell(key: AppShell.shellKey);
   }
 }

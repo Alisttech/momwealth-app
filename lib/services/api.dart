@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:cloud_functions/cloud_functions.dart';
 
 /// Thin wrapper over the backend's callable Cloud Functions (backend/functions/src).
@@ -16,7 +17,7 @@ class Api {
 
   /// target: {'planId': id} | {'groupId': id} | {'ajoId': id}. Returns {reference, checkoutUrl}.
   static Future<Map<String, dynamic>> startPayment(Map<String, dynamic> target, int? amountKobo) =>
-      call('initiateSavingsPayment', {...target, if (amountKobo != null) 'amountKobo': amountKobo, 'returnTo': 'app'});
+      call('initiateSavingsPayment', {...target, if (amountKobo != null) 'amountKobo': amountKobo, 'returnTo': kIsWeb ? 'web' : 'app'});
 
   static Future<Map<String, dynamic>> confirmPayment(String reference) => call('confirmSavingsPayment', {'reference': reference});
 }

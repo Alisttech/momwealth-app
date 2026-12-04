@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -123,7 +124,7 @@ class _ProfileTabState extends State<ProfileTab> {
             const Divider(height: 1),
             _Item(Icons.notifications_none_rounded, 'Notifications', () => push(context, const NotificationsScreen())),
             const Divider(height: 1),
-            _Item(Icons.privacy_tip_outlined, 'Privacy policy', () => launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.inAppBrowserView)),
+            _Item(Icons.privacy_tip_outlined, 'Privacy policy', () => launchUrl(Uri.parse(privacyPolicyUrl), mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppBrowserView)),
             const Divider(height: 1),
             _Item(Icons.logout_rounded, 'Sign out', () => FirebaseAuth.instance.signOut()),
           ]),

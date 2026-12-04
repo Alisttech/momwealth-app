@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -128,7 +129,7 @@ class _AuthScreenState extends State<AuthScreen> {
               TextSpan(text: 'By creating an account you agree to our ', style: const TextStyle(color: AppColors.inkSoft, fontSize: 12.5), children: [
                 WidgetSpan(
                   child: GestureDetector(
-                    onTap: () => launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.inAppBrowserView),
+                    onTap: () => launchUrl(Uri.parse(privacyPolicyUrl), mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppBrowserView),
                     child: const Text('privacy policy', style: TextStyle(color: AppColors.green, fontSize: 12.5, fontWeight: FontWeight.w600)),
                   ),
                 ),

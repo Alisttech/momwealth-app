@@ -1,0 +1,20 @@
+# MOM Wealth web app (upload to the app.momrehoboth.com folder)
+DirectoryIndex index.html
+AddType application/wasm .wasm
+AddType application/manifest+json .webmanifest
+
+# Always serve the newest app: no server-side page cache, browsers re-check code files.
+<IfModule LiteSpeed>
+  CacheDisable public /
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|json|mjs|wasm)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(png|jpg|svg|ttf|otf|woff2?)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
+  <FilesMatch "^sw\.js$">
+    Header set Service-Worker-Allowed "/"
+  </FilesMatch>
+</IfModule>

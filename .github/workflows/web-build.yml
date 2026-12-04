@@ -1,0 +1,36 @@
+# Builds the MOM Wealth web app (installable, works on Android, iPhone and computers) and publishes
+# momwealth-web.zip to the "Web app" release. Upload the zip's contents to the app.momrehoboth.com
+# folder in cPanel (keep the /download folder that holds the old download page).
+name: Web app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build web app
+        run: flutter build web --release --base-href /
+      - name: Package
+        run: |
+          cp web/.htaccess build/web/.htaccess
+          cd build/web && zip -qr ../../momwealth-web.zip . && cd ../..
+          ls -la momwealth-web.zip
+      - name: Publish to the "Web app" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view web-build >/dev/null 2>&1 || gh release create web-build --prerelease --title "Web app" --notes "Upload the contents of momwealth-web.zip to app.momrehoboth.com."
+          gh release upload web-build momwealth-web.zip --clobber
+          gh release edit web-build --notes "Latest web app from ${GITHUB_SHA::7} (run ${{ github.run_number }}). Unzip momwealth-web.zip and upload everything inside it (including .htaccess) to the app.momrehoboth.com folder, replacing the old files. Keep the download folder."
