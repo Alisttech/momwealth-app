@@ -7,6 +7,6 @@ debug: TrustedTypes available. Creating policy: flutterfire-firebase_functions
 debug: Initializing Firebase firebase_functions
 debug: TrustedTypes available. Creating policy: flutterfire-firebase_auth
 debug: Initializing Firebase firebase_auth
-warning: [.WebGL-0x2bb404155600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-warning: [.WebGL-0x2bb404155600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+warning: [.WebGL-0x33ac03f59000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+warning: [.WebGL-0x33ac03f59000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
 service workers: 1; manifest: MOM Wealth
