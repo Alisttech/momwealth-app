@@ -10,6 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firebase_options.dart';
 import 'screens/auth.dart';
+import 'screens/groups.dart' show JoinScreen;
+import 'screens/kyc.dart' show promptVerification;
 import 'screens/onboarding.dart';
 import 'screens/payment.dart';
 import 'screens/shell.dart';
@@ -40,6 +42,9 @@ final routeTracker = RouteTracker();
 /// Web only: the payment reference Squad returned with, shown once the member is signed in.
 String? pendingWebPaymentRef;
 
+/// Web only: a group or Ajo join code from an invite link (https://app.momrehoboth.com/?join=CODE).
+String? pendingJoinCode;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
@@ -47,6 +52,8 @@ Future<void> main() async {
     // Squad sends web members back to https://app.momrehoboth.com/?pay_ref=... after paying.
     final ref = Uri.base.queryParameters['pay_ref'] ?? '';
     if (ref.isNotEmpty) pendingWebPaymentRef = ref;
+    final join = (Uri.base.queryParameters['join'] ?? '').trim().toUpperCase();
+    if (join.isNotEmpty) pendingJoinCode = join;
   } else {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
@@ -121,6 +128,26 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   late bool _onboarded = widget.onboarded;
+  bool _joinPrompted = false;
+
+  /// Opens the join screen for an invite link once the member is signed in and verified.
+  void _handleJoinLink(Session s) {
+    final code = pendingJoinCode;
+    if (code == null) return;
+    if (s.profile?.verified == true) {
+      pendingJoinCode = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => navigatorKey.currentState?.push(
+            MaterialPageRoute(builder: (_) => JoinScreen(initialCode: code)),
+          ));
+    } else if (!_joinPrompted) {
+      // Joining needs verification first; the join screen opens by itself once it's done.
+      _joinPrompted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final c = navigatorKey.currentState?.overlay?.context;
+        if (c != null) promptVerification(c, reason: 'Verify your details to join the group you were invited to.');
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +171,7 @@ class _AuthGateState extends State<AuthGate> {
             MaterialPageRoute(settings: RouteSettings(name: 'payment:$ref'), builder: (_) => PaymentResultScreen(reference: ref)),
           ));
     }
+    _handleJoinLink(s);
     return AppShell(key: AppShell.shellKey);
   }
 }

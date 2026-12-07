@@ -187,6 +187,10 @@ class _AjoCard extends StatelessWidget {
   }
 }
 
+/// The web app address invites point to; opening it with ?join=CODE goes straight to the join screen.
+const webAppUrl = String.fromEnvironment('WEB_APP_URL', defaultValue: 'https://app.momrehoboth.com/');
+String inviteLink(String code) => '$webAppUrl?join=${Uri.encodeQueryComponent(code)}';
+
 /// Join code box with copy and WhatsApp share.
 class ShareCode extends StatelessWidget {
   const ShareCode({super.key, required this.code, required this.name, required this.isAjo});
@@ -194,9 +198,9 @@ class ShareCode extends StatelessWidget {
   final bool isAjo;
   @override
   Widget build(BuildContext context) {
-    final link = context.watch<Session>().appLink;
-    final msg = 'Join my ${isAjo ? 'Ajo circle' : 'savings group'} "$name" on the MOM Wealth app. Open Groups, tap "Join with a code" and enter: $code'
-        '${link.isEmpty ? '' : '\n\nGet the app: $link'}';
+    final link = inviteLink(code);
+    final msg = 'Join my ${isAjo ? 'Ajo circle' : 'savings group'} "$name" on MOM Wealth. Tap this link to join:\n$link'
+        '\n\nOr open Groups in the MOM Wealth app, tap "Join with a code" and enter: $code';
     return AppCard(
       color: AppColors.goldWash,
       borderColor: const Color(0xFFEED9B8),
@@ -210,10 +214,10 @@ class ShareCode extends StatelessWidget {
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 42)),
               onPressed: () {
-                Clipboard.setData(ClipboardData(text: code));
-                toast(context, 'Code copied');
+                Clipboard.setData(ClipboardData(text: link));
+                toast(context, 'Invite link copied');
               },
-              child: const Text('Copy'),
+              child: const Text('Copy link'),
             ),
           ),
           const SizedBox(width: 10),
@@ -690,7 +694,9 @@ class _NewAjoScreenState extends State<NewAjoScreen> {
 }
 
 class JoinScreen extends StatefulWidget {
-  const JoinScreen({super.key});
+  const JoinScreen({super.key, this.initialCode});
+  /// Filled in from an invite link; the group is looked up straight away.
+  final String? initialCode;
   @override
   State<JoinScreen> createState() => _JoinScreenState();
 }
@@ -700,6 +706,16 @@ class _JoinScreenState extends State<JoinScreen> {
   Map<String, dynamic>? _found;
   BankFieldsController? _bank;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final code = widget.initialCode;
+    if (code != null && code.isNotEmpty) {
+      _code.text = code;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _find());
+    }
+  }
 
   Future<void> _find() async {
     setState(() {
